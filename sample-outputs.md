@@ -98,4 +98,22 @@ Sources: None
 
 ## Verification
 
-The unchanged second sync made zero embedding requests. The updated answer remained available after restarting against the same SQLite file. The Drive API test used simulated responses. A live Google Drive account was not connected.
+The unchanged second sync made zero embedding requests. The updated answer remained available after restarting against the same SQLite file. The Drive API test used simulated responses.
+
+
+## Live Google Drive run
+
+The app used a read-only service account shared as Viewer on the private test folder. This exercised the app’s real Google Drive connector with the same Ollama and FAISS pipeline used for the local run.
+
+| Check | Observed result |
+| --- | --- |
+| Initial sync | Indexed 8 files and embedded 78 chunks. Skipped 5 fixtures and excluded 2 folders. |
+| Unchanged sync | Reused 8 files and embedded 0 chunks. |
+| Native Google Docs | Added one native compliance document. Indexed 1 new file and reused 8. The answer cited the native document. |
+| Refund window | Customers may request a refund within 14 days of delivery. Approved refunds are paid to the original payment method within 7 working days. Source: `Refund_Policy.pdf`. |
+| Intern earned leave | 6 Source: `Leave_Policy.docx`. |
+| Tier 2, G7 hotel limit | 6400 Source: `Travel_Expense_Policy.pdf`. |
+| Supplier deliveries | Every Tuesday and Friday Source: `Supplier_Email.txt`. |
+| Restricted compensation | I couldn't find enough evidence in the indexed documents to answer that. No source returned. |
+
+The live run verified file downloads, native Docs export, source links and reuse of unchanged embeddings. The policy edit, rename and deletion scenarios were exercised in local and simulated tests.

@@ -75,4 +75,4 @@ python -m scripts.evaluate
 
 The first command tests paginated Drive listing, Docs export requests, metadata-only rename, deletion, and safe handling of an incomplete listing using simulated Drive responses. The second command uses the real local Ollama models and a disposable copy of the sample dataset, including the refund revision, SOP rename, leave deletion, and a restart against the same database. The local snapshot identifies files by path, so its rename appears as an add and delete.
 
-A live Google Drive run requires the folder and credential setup above. Results from local and simulated runs are labeled accordingly. OCR, complex merged tables, large-corpus optimization, and general prompt-injection resistance remain outside the verified scope.
+The live Google Drive test passed with a read-only service account. See the live results in [sample outputs](sample-outputs.md#live-google-drive-run). A new installation needs its own Drive folder and credentials. OCR, complex merged tables, large-corpus optimization, and general prompt-injection resistance remain outside the verified scope.
