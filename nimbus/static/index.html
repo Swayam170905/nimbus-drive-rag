@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimbus Drive RAG</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#17283b;background:#edf3f7}
+body{margin:0}main{max-width:760px;margin:5vh auto;padding:24px}h1{font-size:clamp(2rem,7vw,3rem);margin:0;letter-spacing:-.05em}
+section,form{background:white;border:1px solid #cbdbe6;border-radius:14px;padding:20px;margin-top:16px}
+p{line-height:1.55}button,input{font:inherit}button{background:#165471;color:white;border:0;border-radius:7px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.55}input{box-sizing:border-box;width:100%;margin:8px 0 12px;border:1px solid #a4b8c8;border-radius:7px;padding:10px}summary{cursor:pointer}
+#answer{white-space:pre-wrap}a{color:#165471}li{margin:.55rem 0}#mode{color:#36576c}
+</style>
+<main>
+<h1>Nimbus Drive RAG</h1>
+<p id="mode" role="status"></p>
+<section>
+  <button id="sync" type="button">Sync documents</button>
+  <p id="syncStatus" role="status">Run a sync before asking about your documents.</p>
+  <details id="skipDetails" hidden><summary>Skipped files</summary><ul id="skips"></ul></details>
+</section>
+<form id="ask">
+  <label for="question">Ask about your documents</label>
+  <input id="question" placeholder="What is our refund policy?" required minlength="2" maxlength="600">
+  <button id="submit">Ask</button>
+</form>
+<section id="result" hidden aria-live="polite">
+  <p id="answer"></p>
+  <ul id="sources"></ul>
+</section>
+<p><a href="/docs">API documentation</a></p>
+</main>
+<script>
+const el = id => document.getElementById(id);
+async function request(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Check your request.');
+  return data;
+}
+function item(list, text) {
+  const node = document.createElement('li');
+  node.textContent = text;
+  list.append(node);
+}
+request('/health').then(data => {
+  el('mode').textContent = data.source === 'gdrive' ? 'Source: Google Drive' : 'Source: local Nimbus sample data';
+}).catch(() => { el('mode').textContent = 'Unable to reach the API.'; });
+el('sync').onclick = async () => {
+  el('sync').disabled = true;
+  el('skipDetails').hidden = true;
+  el('syncStatus').textContent = 'Syncing documents…';
+  try {
+    const data = await request('/sync-drive', {});
+    el('syncStatus').textContent = [
+      data.indexed + ' indexed', data.unchanged + ' unchanged', data.renamed + ' renamed',
+      data.deleted + ' removed', data.excluded_folders + ' folders excluded'
+    ].join(' · ');
+    el('skips').replaceChildren();
+    for (const skip of data.skipped) item(el('skips'), skip.path + ' · ' + skip.reason.replaceAll('_', ' '));
+    el('skipDetails').hidden = !data.skipped.length;
+  } catch (error) {
+    el('syncStatus').textContent = error.message;
+  } finally {
+    el('sync').disabled = false;
+  }
+};
+el('ask').onsubmit = async event => {
+  event.preventDefault();
+  const query = el('question').value.trim();
+  if (query.length < 2) return;
+  el('submit').disabled = true;
+  el('result').hidden = false;
+  el('sources').replaceChildren();
+  el('answer').textContent = 'Looking for evidence…';
+  try {
+    const data = await request('/ask', {query});
+    el('answer').textContent = data.answer;
+    for (const source of data.citations) {
+      item(el('sources'), source.path + (source.page ? ', page ' + source.page : ''));
+    }
+  } catch (error) {
+    el('answer').textContent = error.message;
+  } finally {
+    el('submit').disabled = false;
+  }
+};
+</script>
+</html>
